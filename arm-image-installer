@@ -203,7 +203,7 @@ while [ $# -gt 0 ]; do
 				exit 1
 			fi
 			# Validate the security type
-			if [[ "$WIFI_SECURITY" != "wpa-psk" && "$WIFI_SECURITY" != "sae" ]]; then
+			if [ "$WIFI_SECURITY" != "wpa-psk" ] && [ "$WIFI_SECURITY" != "sae" ]; then
 				echo "$(basename ${0}): Error - Invalid Wi-Fi security type: $WIFI_SECURITY"
 				usage
 				exit 1

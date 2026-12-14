@@ -15,6 +15,8 @@ Requires:	util-linux
 Requires:	xfsprogs
 Requires:	xz
 Recommends:	sudo
+BuildRequires:	shellcheck
+BuildRequires:	pylint
 
 
 %description
@@ -43,6 +45,10 @@ install -pm 0755 spi-flashing-disk %{buildroot}%{_bindir}/
 install -pm 0755 update-uboot %{buildroot}%{_bindir}/
 install -pm 0755 update-x13s-bios %{buildroot}%{_bindir}/
 ln -s /usr/bin/arm-image-installer %{buildroot}%{_bindir}/fedora-arm-image-installer
+
+%check
+shellcheck arm-image-installer rpi-uboot-update spi-flashing-disk update-uboot update-x13s-bios
+pylint list_targets.py
 
 %files
 %license COPYING
