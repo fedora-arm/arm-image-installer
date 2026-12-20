@@ -15,6 +15,7 @@ Requires:	util-linux
 Requires:	xfsprogs
 Requires:	xz
 Recommends:	sudo
+Recommends:	systemd
 
 
 %description
