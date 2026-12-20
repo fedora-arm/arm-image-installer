@@ -31,6 +31,7 @@ Optional
 	--addconsole    - Add system console kernel parameter for the target
 	--addkey        - /path/to/ssh-public-key
 	--args          - Optional kernel parameters listed in quotes
+	--enable=SERVICES - Comma separated list of systemd services to enable
 	--ign-url	- url for ignition configuration file (IoT)
 	--ignition	- local path for ignition configuration file (IoT)
 	--norootpass    - Set the root password to the empty string
@@ -163,6 +164,24 @@ while [ $# -gt 0 ]; do
 				shift
 			else
 				echo "$(basename ${0}): Error - '--args' expects an argument"
+				usage
+				exit 1
+			fi
+			;;
+		--enable*)
+			if echo $1 | grep '=' >/dev/null ; then
+				ENABLE=$(echo $1 | sed 's/^--enable=//')
+			elif [ -n "$2" ]; then
+				ENABLE=$2
+				shift
+			else
+				echo "$(basename ${0}): Error - '--enable' expects an argument"
+				usage
+				exit 1
+			fi
+			# Validate the service list
+			if echo "$ENABLE" | grep -qvE '^[a-zA-Z0-9@._-]+(,[a-zA-Z0-9@._-]+)*$'; then
+				echo "$(basename ${0}): Error - Invalid service list: $ENABLE"
 				usage
 				exit 1
 			fi
@@ -545,6 +564,10 @@ fi
 # Enable System Request debugging of the kernel
 if [ "$SYSRQ" != "" ]; then
 	echo "= System Request debugging of the kernel will be enabled."
+fi
+# systemd services to be enabled
+if [ "$ENABLE" != "" ]; then
+	echo "= systemd services to be enabled: $(echo $ENABLE | tr ',' ' ')"
 fi
 # Resize root filesystem to fill media device
 if [ "$RESIZEFS" != "" ]; then
@@ -931,6 +954,16 @@ if [ "$SYSRQ" != "" ]; then
 		# Controls the System Request debugging functionality of the kernel
 		kernel.sysrq = 1
 	EOH
+fi
+# Enable systemd services in the image
+if [ "$ENABLE" != "" ]; then
+	for SERVICE in $(echo $ENABLE | tr ',' ' '); do
+		echo "= Enabling systemd service: $SERVICE"
+		if ! systemctl --root="$PREFIX" enable "$SERVICE" 2>/dev/null; then
+			echo "= WARNING: Failed to enable $SERVICE."
+			echo "=          Is the service installed in the image?"
+		fi
+	done
 fi
 # Add ssh key to the image
 if [ "$SSH_KEY" != "" ]; then
