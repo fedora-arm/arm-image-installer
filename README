@@ -32,6 +32,7 @@ Optional
 	--addkey        - /path/to/ssh-public-key
 	--args          - Optional kernel parameters listed in quotes
 	--enable=SERVICES - Comma separated list of systemd services to enable
+	--hostname=NAME - Set the hostname of the installed system
 	--norootpass    - Set the root password to the empty string
 	--relabel       - SELinux relabel root filesystem on first boot
 	--resizefs      - Resize root filesystem to fill media device

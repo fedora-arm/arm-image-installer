@@ -32,6 +32,7 @@ Optional
 	--addkey        - /path/to/ssh-public-key
 	--args          - Optional kernel parameters listed in quotes
 	--enable=SERVICES - Comma separated list of systemd services to enable
+	--hostname=NAME - Set the hostname of the installed system
 	--ign-url	- url for ignition configuration file (IoT)
 	--ignition	- local path for ignition configuration file (IoT)
 	--norootpass    - Set the root password to the empty string
@@ -182,6 +183,24 @@ while [ $# -gt 0 ]; do
 			# Validate the service list
 			if echo "$ENABLE" | grep -qvE '^[a-zA-Z0-9@._-]+(,[a-zA-Z0-9@._-]+)*$'; then
 				echo "$(basename ${0}): Error - Invalid service list: $ENABLE"
+				usage
+				exit 1
+			fi
+			;;
+		--hostname*)
+			if echo $1 | grep '=' >/dev/null ; then
+				IMAGE_HOSTNAME=$(echo $1 | sed 's/^--hostname=//')
+			elif [ -n "$2" ]; then
+				IMAGE_HOSTNAME=$2
+				shift
+			else
+				echo "$(basename ${0}): Error - '--hostname' expects an argument"
+				usage
+				exit 1
+			fi
+			# Validate the hostname
+			if ! echo "$IMAGE_HOSTNAME" | grep -qE '^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$'; then
+				echo "$(basename ${0}): Error - Invalid hostname: $IMAGE_HOSTNAME"
 				usage
 				exit 1
 			fi
@@ -568,6 +587,10 @@ fi
 # systemd services to be enabled
 if [ "$ENABLE" != "" ]; then
 	echo "= systemd services to be enabled: $(echo $ENABLE | tr ',' ' ')"
+fi
+# Hostname to be set
+if [ "$IMAGE_HOSTNAME" != "" ]; then
+	echo "= Hostname will be set to: $IMAGE_HOSTNAME"
 fi
 # Resize root filesystem to fill media device
 if [ "$RESIZEFS" != "" ]; then
@@ -964,6 +987,15 @@ if [ "$ENABLE" != "" ]; then
 			echo "=          Is the service installed in the image?"
 		fi
 	done
+fi
+# Set the hostname
+if [ "$IMAGE_HOSTNAME" != "" ]; then
+	echo "= Setting hostname to: $IMAGE_HOSTNAME"
+	echo "$IMAGE_HOSTNAME" > ${PREFIX}/etc/hostname
+	# add the hostname to /etc/hosts to avoid resolution warnings
+	if [ -f ${PREFIX}/etc/hosts ] && ! grep -q "$IMAGE_HOSTNAME" ${PREFIX}/etc/hosts; then
+		echo "127.0.0.1        $IMAGE_HOSTNAME" >> ${PREFIX}/etc/hosts
+	fi
 fi
 # Add ssh key to the image
 if [ "$SSH_KEY" != "" ]; then
